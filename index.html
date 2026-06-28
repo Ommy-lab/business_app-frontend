@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Auth – Sign In / Sign Up</title>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #e8eaf0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ── wrapper ─────────────────────────────────────── */
+    .auth-wrapper {
+      position: relative;
+      width: 820px;
+      max-width: 98vw;
+      min-height: 520px;
+      background: #fff;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 14px 40px rgba(0,0,0,.18);
+      display: flex;
+    }
+
+    /* ── forms side ──────────────────────────────────── */
+    .forms-side {
+      position: relative;
+      width: 55%;
+      padding: 48px 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      z-index: 2;
+      background: #fff;
+      transition: transform .7s cubic-bezier(.77,0,.18,1);
+    }
+
+    .form-panel { display: none; flex-direction: column; gap: 0; }
+    .form-panel.active { display: flex; }
+
+    h2 {
+      text-align: center;
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: #222;
+      margin-bottom: 14px;
+    }
+
+    /* social icons row */
+    .social-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .social-btn {
+      width: 38px; height: 38px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      font-size: .85rem;
+      color: #555;
+      background: #fafafa;
+      transition: background .2s;
+      font-weight: 700;
+    }
+    .social-btn:hover { background: #f0f0f0; }
+
+    .divider {
+      text-align: center;
+      font-size: .78rem;
+      color: #999;
+      margin-bottom: 14px;
+    }
+
+    /* inputs */
+    .input-group {
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .input-group input,
+    .input-group select {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 8px;
+      background: #f5f6fa;
+      font-size: .92rem;
+      color: #333;
+      outline: none;
+      transition: border-color .2s;
+      appearance: none;
+    }
+    .input-group select { cursor: pointer; color: #666; }
+    .input-group input:focus,
+    .input-group select:focus { border-color: #4a54c8; background: #fff; }
+
+    /* phone row: flag+code + number */
+    .phone-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .phone-row select {
+      width: 148px;
+      flex-shrink: 0;
+      padding: 11px 10px;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 8px;
+      background: #f5f6fa;
+      font-size: .85rem;
+      color: #333;
+      outline: none;
+      appearance: none;
+      cursor: pointer;
+      transition: border-color .2s;
+    }
+    .phone-row select:focus { border-color: #4a54c8; background: #fff; }
+    .phone-row input {
+      flex: 1;
+      padding: 11px 14px;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 8px;
+      background: #f5f6fa;
+      font-size: .92rem;
+      color: #333;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .phone-row input:focus { border-color: #4a54c8; background: #fff; }
+
+    .name-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 0;
+    }
+    .name-row .input-group { flex: 1; }
+
+    /* forgot */
+    .forgot {
+      text-align: right;
+      font-size: .78rem;
+      color: #777;
+      margin-bottom: 16px;
+      cursor: pointer;
+    }
+    .forgot:hover { color: #4a54c8; }
+
+    /* submit btn */
+    .btn-submit {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: #3a43b0;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      cursor: pointer;
+      transition: background .25s, transform .15s;
+      margin-top: 4px;
+    }
+    .btn-submit:hover { background: #2e359a; transform: translateY(-1px); }
+
+    /* ── overlay / panel side ────────────────────────── */
+    .overlay-side {
+      position: absolute;
+      top: 0; right: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(145deg, #5b67e8 0%, #3a43b0 60%, #2c2fa3 100%);
+      border-radius: 0 20px 20px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 36px;
+      text-align: center;
+      color: #fff;
+      z-index: 3;
+      transition: left .7s cubic-bezier(.77,0,.18,1),
+                  right .7s cubic-bezier(.77,0,.18,1),
+                  border-radius .7s;
+    }
+
+    .overlay-side h2 { color: #fff; margin-bottom: 14px; }
+    .overlay-side p  { font-size: .92rem; line-height: 1.55; opacity: .88; margin-bottom: 28px; }
+
+    .btn-ghost {
+      padding: 10px 32px;
+      border: 2px solid #fff;
+      border-radius: 8px;
+      background: transparent;
+      color: #fff;
+      font-size: .9rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      cursor: pointer;
+      transition: background .25s, color .25s;
+    }
+    .btn-ghost:hover { background: #fff; color: #3a43b0; }
+
+    /* ── state: show login (default) ─────────────────── */
+    /* overlay on right, forms on left */
+
+    /* ── state: show register ────────────────────────── */
+    .auth-wrapper.register-mode .overlay-side {
+      right: auto;
+      left: 0;
+      border-radius: 20px 0 0 20px;
+    }
+    .auth-wrapper.register-mode .forms-side {
+      margin-left: 45%;
+    }
+
+    /* smooth form side shift */
+    .forms-side { transition: margin-left .7s cubic-bezier(.77,0,.18,1); }
+
+    /* ── responsive ──────────────────────────────────── */
+    @media (max-width: 640px) {
+      .auth-wrapper { flex-direction: column; width: 95vw; border-radius: 16px; }
+      .overlay-side {
+        position: relative; width: 100%; height: 160px;
+        border-radius: 16px 16px 0 0 !important;
+        right: 0 !important; left: 0 !important;
+        order: -1;
+      }
+      .forms-side { width: 100% !important; margin-left: 0 !important; padding: 28px 22px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="auth-wrapper" id="authWrapper">
+
+  <!-- ── FORMS  -->
+  <div class="forms-side" id="formsSide">
+
+    <!-- LOGIN FORM -->
+    <div class="form-panel active" id="loginPanel">
+      <h2>Sign In</h2>
+      <div class="social-row">
+        <div class="social-btn">G+</div>
+        <div class="social-btn">f</div>
+        <div class="social-btn">⊙</div>
+        <div class="social-btn">in</div>
+      </div>
+      <p class="divider">or use your email &amp; password</p>
+
+      <form id="loginForm">
+        <div class="input-group">
+          <input type="text" id="identifier" placeholder="Username" required />
+        </div>
+        <div class="input-group">
+          <input type="password" id="loginPassword" placeholder="Password" required />
+        </div>
+        <p class="forgot" onclick="window.location.href='forgot-password.html'" style="cursor:pointer;">Forgot your password?</p>
+        <button type="button" class="btn-submit" id="loginBtn">SIGN IN</button>
+      </form>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div class="form-panel" id="registerPanel">
+      <h2>Create Account</h2>
+      <div class="social-row">
+        <div class="social-btn">G+</div>
+        <div class="social-btn">f</div>
+        <div class="social-btn">⊙</div>
+        <div class="social-btn">in</div>
+      </div>
+      <p class="divider">or use your email for registration</p>
+
+      <form id="registerForm">
+      <div class="name-row">
+        <div class="input-group"><input type="text" id="firstName" placeholder="First Name" required /></div>
+        <div class="input-group"><input type="text" id="lastName"  placeholder="Last Name"  required /></div>
+      </div>
+
+      <div class="input-group">
+        <input type="text" id="username" placeholder="Username" required />
+      </div>
+      <div class="input-group">
+        <input type="email" id="email" placeholder="Email Address" required />
+      </div>
+
+      <!-- Phone with country code -->
+      <div class="phone-row">
+        <select id="countryCode">
+          <option value="+1">🇺🇸 +1</option>
+          <option value="+7">🇷🇺 +7</option>
+          <option value="+20">🇪🇬 +20</option>
+          <option value="+27">🇿🇦 +27</option>
+          <option value="+30">🇬🇷 +30</option>
+          <option value="+31">🇳🇱 +31</option>
+          <option value="+32">🇧🇪 +32</option>
+          <option value="+33">🇫🇷 +33</option>
+          <option value="+34">🇪🇸 +34</option>
+          <option value="+36">🇭🇺 +36</option>
+          <option value="+39">🇮🇹 +39</option>
+          <option value="+40">🇷🇴 +40</option>
+          <option value="+41">🇨🇭 +41</option>
+          <option value="+43">🇦🇹 +43</option>
+          <option value="+44">🇬🇧 +44</option>
+          <option value="+45">🇩🇰 +45</option>
+          <option value="+46">🇸🇪 +46</option>
+          <option value="+47">🇳🇴 +47</option>
+          <option value="+48">🇵🇱 +48</option>
+          <option value="+49">🇩🇪 +49</option>
+          <option value="+51">🇵🇪 +51</option>
+          <option value="+52">🇲🇽 +52</option>
+          <option value="+54">🇦🇷 +54</option>
+          <option value="+55">🇧🇷 +55</option>
+          <option value="+56">🇨🇱 +56</option>
+          <option value="+57">🇨🇴 +57</option>
+          <option value="+58">🇻🇪 +58</option>
+          <option value="+60">🇲🇾 +60</option>
+          <option value="+61">🇦🇺 +61</option>
+          <option value="+62">🇮🇩 +62</option>
+          <option value="+63">🇵🇭 +63</option>
+          <option value="+64">🇳🇿 +64</option>
+          <option value="+65">🇸🇬 +65</option>
+          <option value="+66">🇹🇭 +66</option>
+          <option value="+81">🇯🇵 +81</option>
+          <option value="+82">🇰🇷 +82</option>
+          <option value="+84">🇻🇳 +84</option>
+          <option value="+86">🇨🇳 +86</option>
+          <option value="+90">🇹🇷 +90</option>
+          <option value="+91">🇮🇳 +91</option>
+          <option value="+92">🇵🇰 +92</option>
+          <option value="+93">🇦🇫 +93</option>
+          <option value="+94">🇱🇰 +94</option>
+          <option value="+95">🇲🇲 +95</option>
+          <option value="+98">🇮🇷 +98</option>
+          <option value="+212">🇲🇦 +212</option>
+          <option value="+213">🇩🇿 +213</option>
+          <option value="+216">🇹🇳 +216</option>
+          <option value="+218">🇱🇾 +218</option>
+          <option value="+220">🇬🇲 +220</option>
+          <option value="+221">🇸🇳 +221</option>
+          <option value="+222">🇲🇷 +222</option>
+          <option value="+223">🇲🇱 +223</option>
+          <option value="+224">🇬🇳 +224</option>
+          <option value="+225">🇨🇮 +225</option>
+          <option value="+226">🇧🇫 +226</option>
+          <option value="+227">🇳🇪 +227</option>
+          <option value="+228">🇹🇬 +228</option>
+          <option value="+229">🇧🇯 +229</option>
+          <option value="+230">🇲🇺 +230</option>
+          <option value="+231">🇱🇷 +231</option>
+          <option value="+232">🇸🇱 +232</option>
+          <option value="+233">🇬🇭 +233</option>
+          <option value="+234">🇳🇬 +234</option>
+          <option value="+235">🇹🇩 +235</option>
+          <option value="+236">🇨🇫 +236</option>
+          <option value="+237">🇨🇲 +237</option>
+          <option value="+238">🇨🇻 +238</option>
+          <option value="+239">🇸🇹 +239</option>
+          <option value="+240">🇬🇶 +240</option>
+          <option value="+241">🇬🇦 +241</option>
+          <option value="+242">🇨🇬 +242</option>
+          <option value="+243">🇨🇩 +243</option>
+          <option value="+244">🇦🇴 +244</option>
+          <option value="+245">🇬🇼 +245</option>
+          <option value="+248">🇸🇨 +248</option>
+          <option value="+249">🇸🇩 +249</option>
+          <option value="+250">🇷🇼 +250</option>
+          <option value="+251">🇪🇹 +251</option>
+          <option value="+252">🇸🇴 +252</option>
+          <option value="+253">🇩🇯 +253</option>
+          <option value="+254">🇰🇪 +254</option>
+          <option value="+255" selected>🇹🇿 +255</option>
+          <option value="+256">🇺🇬 +256</option>
+          <option value="+257">🇧🇮 +257</option>
+          <option value="+258">🇲🇿 +258</option>
+          <option value="+260">🇿🇲 +260</option>
+          <option value="+261">🇲🇬 +261</option>
+          <option value="+263">🇿🇼 +263</option>
+          <option value="+264">🇳🇦 +264</option>
+          <option value="+265">🇲🇼 +265</option>
+          <option value="+266">🇱🇸 +266</option>
+          <option value="+267">🇧🇼 +267</option>
+          <option value="+268">🇸🇿 +268</option>
+          <option value="+269">🇰🇲 +269</option>
+          <option value="+290">🇸🇭 +290</option>
+          <option value="+291">🇪🇷 +291</option>
+          <option value="+297">🇦🇼 +297</option>
+          <option value="+298">🇫🇴 +298</option>
+          <option value="+299">🇬🇱 +299</option>
+          <option value="+350">🇬🇮 +350</option>
+          <option value="+351">🇵🇹 +351</option>
+          <option value="+352">🇱🇺 +352</option>
+          <option value="+353">🇮🇪 +353</option>
+          <option value="+354">🇮🇸 +354</option>
+          <option value="+355">🇦🇱 +355</option>
+          <option value="+356">🇲🇹 +356</option>
+          <option value="+357">🇨🇾 +357</option>
+          <option value="+358">🇫🇮 +358</option>
+          <option value="+359">🇧🇬 +359</option>
+          <option value="+370">🇱🇹 +370</option>
+          <option value="+371">🇱🇻 +371</option>
+          <option value="+372">🇪🇪 +372</option>
+          <option value="+373">🇲🇩 +373</option>
+          <option value="+374">🇦🇲 +374</option>
+          <option value="+375">🇧🇾 +375</option>
+          <option value="+376">🇦🇩 +376</option>
+          <option value="+377">🇲🇨 +377</option>
+          <option value="+380">🇺🇦 +380</option>
+          <option value="+381">🇷🇸 +381</option>
+          <option value="+382">🇲🇪 +382</option>
+          <option value="+385">🇭🇷 +385</option>
+          <option value="+386">🇸🇮 +386</option>
+          <option value="+387">🇧🇦 +387</option>
+          <option value="+389">🇲🇰 +389</option>
+          <option value="+420">🇨🇿 +420</option>
+          <option value="+421">🇸🇰 +421</option>
+          <option value="+423">🇱🇮 +423</option>
+          <option value="+500">🇫🇰 +500</option>
+          <option value="+501">🇧🇿 +501</option>
+          <option value="+502">🇬🇹 +502</option>
+          <option value="+503">🇸🇻 +503</option>
+          <option value="+504">🇭🇳 +504</option>
+          <option value="+505">🇳🇮 +505</option>
+          <option value="+506">🇨🇷 +506</option>
+          <option value="+507">🇵🇦 +507</option>
+          <option value="+509">🇭🇹 +509</option>
+          <option value="+591">🇧🇴 +591</option>
+          <option value="+593">🇪🇨 +593</option>
+          <option value="+595">🇵🇾 +595</option>
+          <option value="+597">🇸🇷 +597</option>
+          <option value="+598">🇺🇾 +598</option>
+          <option value="+670">🇹🇱 +670</option>
+          <option value="+673">🇧🇳 +673</option>
+          <option value="+675">🇵🇬 +675</option>
+          <option value="+676">🇹🇴 +676</option>
+          <option value="+677">🇸🇧 +677</option>
+          <option value="+678">🇻🇺 +678</option>
+          <option value="+679">🇫🇯 +679</option>
+          <option value="+685">🇼🇸 +685</option>
+          <option value="+686">🇰🇮 +686</option>
+          <option value="+689">🇵🇫 +689</option>
+          <option value="+855">🇰🇭 +855</option>
+          <option value="+856">🇱🇦 +856</option>
+          <option value="+880">🇧🇩 +880</option>
+          <option value="+886">🇹🇼 +886</option>
+          <option value="+960">🇲🇻 +960</option>
+          <option value="+961">🇱🇧 +961</option>
+          <option value="+962">🇯🇴 +962</option>
+          <option value="+963">🇸🇾 +963</option>
+          <option value="+964">🇮🇶 +964</option>
+          <option value="+965">🇰🇼 +965</option>
+          <option value="+966">🇸🇦 +966</option>
+          <option value="+967">🇾🇪 +967</option>
+          <option value="+968">🇴🇲 +968</option>
+          <option value="+970">🇵🇸 +970</option>
+          <option value="+971">🇦🇪 +971</option>
+          <option value="+972">🇮🇱 +972</option>
+          <option value="+973">🇧🇭 +973</option>
+          <option value="+974">🇶🇦 +974</option>
+          <option value="+975">🇧🇹 +975</option>
+          <option value="+976">🇲🇳 +976</option>
+          <option value="+977">🇳🇵 +977</option>
+          <option value="+992">🇹🇯 +992</option>
+          <option value="+993">🇹🇲 +993</option>
+          <option value="+994">🇦🇿 +994</option>
+          <option value="+995">🇬🇪 +995</option>
+          <option value="+996">🇰🇬 +996</option>
+          <option value="+998">🇺🇿 +998</option>
+        </select>
+        <input type="tel" id="phoneNumber" placeholder="Phone Number" required />
+      </div>
+
+      <!-- Country select -->
+      <div class="input-group">
+        <select id="country">
+          <option value="" disabled selected>Select Country</option>
+          <option>Afghanistan</option><option>Albania</option><option>Algeria</option>
+          <option>Andorra</option><option>Angola</option><option>Antigua and Barbuda</option>
+          <option>Argentina</option><option>Armenia</option><option>Australia</option>
+          <option>Austria</option><option>Azerbaijan</option><option>Bahamas</option>
+          <option>Bahrain</option><option>Bangladesh</option><option>Barbados</option>
+          <option>Belarus</option><option>Belgium</option><option>Belize</option>
+          <option>Benin</option><option>Bhutan</option><option>Bolivia</option>
+          <option>Bosnia and Herzegovina</option><option>Botswana</option><option>Brazil</option>
+          <option>Brunei</option><option>Bulgaria</option><option>Burkina Faso</option>
+          <option>Burundi</option><option>Cabo Verde</option><option>Cambodia</option>
+          <option>Cameroon</option><option>Canada</option><option>Central African Republic</option>
+          <option>Chad</option><option>Chile</option><option>China</option>
+          <option>Colombia</option><option>Comoros</option><option>Congo (Brazzaville)</option>
+          <option>Congo (Kinshasa)</option><option>Costa Rica</option><option>Croatia</option>
+          <option>Cuba</option><option>Cyprus</option><option>Czech Republic</option>
+          <option>Denmark</option><option>Djibouti</option><option>Dominica</option>
+          <option>Dominican Republic</option><option>Ecuador</option><option>Egypt</option>
+          <option>El Salvador</option><option>Equatorial Guinea</option><option>Eritrea</option>
+          <option>Estonia</option><option>Eswatini</option><option>Ethiopia</option>
+          <option>Fiji</option><option>Finland</option><option>France</option>
+          <option>Gabon</option><option>Gambia</option><option>Georgia</option>
+          <option>Germany</option><option>Ghana</option><option>Greece</option>
+          <option>Grenada</option><option>Guatemala</option><option>Guinea</option>
+          <option>Guinea-Bissau</option><option>Guyana</option><option>Haiti</option>
+          <option>Honduras</option><option>Hungary</option><option>Iceland</option>
+          <option>India</option><option>Indonesia</option><option>Iran</option>
+          <option>Iraq</option><option>Ireland</option><option>Israel</option>
+          <option>Italy</option><option>Jamaica</option><option>Japan</option>
+          <option>Jordan</option><option>Kazakhstan</option><option>Kenya</option>
+          <option>Kiribati</option><option>Kosovo</option><option>Kuwait</option>
+          <option>Kyrgyzstan</option><option>Laos</option><option>Latvia</option>
+          <option>Lebanon</option><option>Lesotho</option><option>Liberia</option>
+          <option>Libya</option><option>Liechtenstein</option><option>Lithuania</option>
+          <option>Luxembourg</option><option>Madagascar</option><option>Malawi</option>
+          <option>Malaysia</option><option>Maldives</option><option>Mali</option>
+          <option>Malta</option><option>Marshall Islands</option><option>Mauritania</option>
+          <option>Mauritius</option><option>Mexico</option><option>Micronesia</option>
+          <option>Moldova</option><option>Monaco</option><option>Mongolia</option>
+          <option>Montenegro</option><option>Morocco</option><option>Mozambique</option>
+          <option>Myanmar</option><option>Namibia</option><option>Nauru</option>
+          <option>Nepal</option><option>Netherlands</option><option>New Zealand</option>
+          <option>Nicaragua</option><option>Niger</option><option>Nigeria</option>
+          <option>North Korea</option><option>North Macedonia</option><option>Norway</option>
+          <option>Oman</option><option>Pakistan</option><option>Palau</option>
+          <option>Palestine</option><option>Panama</option><option>Papua New Guinea</option>
+          <option>Paraguay</option><option>Peru</option><option>Philippines</option>
+          <option>Poland</option><option>Portugal</option><option>Qatar</option>
+          <option>Romania</option><option>Russia</option><option>Rwanda</option>
+          <option>Saint Kitts and Nevis</option><option>Saint Lucia</option>
+          <option>Saint Vincent and the Grenadines</option><option>Samoa</option>
+          <option>San Marino</option><option>Sao Tome and Principe</option>
+          <option>Saudi Arabia</option><option>Senegal</option><option>Serbia</option>
+          <option>Seychelles</option><option>Sierra Leone</option><option>Singapore</option>
+          <option>Slovakia</option><option>Slovenia</option><option>Solomon Islands</option>
+          <option>Somalia</option><option>South Africa</option><option>South Korea</option>
+          <option>South Sudan</option><option>Spain</option><option>Sri Lanka</option>
+          <option>Sudan</option><option>Suriname</option><option>Sweden</option>
+          <option>Switzerland</option><option>Syria</option><option>Taiwan</option>
+          <option>Tajikistan</option><option>Tanzania</option><option>Thailand</option>
+          <option>Timor-Leste</option><option>Togo</option><option>Tonga</option>
+          <option>Trinidad and Tobago</option><option>Tunisia</option><option>Turkey</option>
+          <option>Turkmenistan</option><option>Tuvalu</option><option>Uganda</option>
+          <option>Ukraine</option><option>United Arab Emirates</option>
+          <option>United Kingdom</option><option>United States</option>
+          <option>Uruguay</option><option>Uzbekistan</option><option>Vanuatu</option>
+          <option>Vatican City</option><option>Venezuela</option><option>Vietnam</option>
+          <option>Yemen</option><option>Zambia</option><option>Zimbabwe</option>
+        </select>
+      </div>
+
+      <div class="input-group">
+        <input type="password" id="regPassword" placeholder="Password" required />
+      </div>
+
+      <button type="button" class="btn-submit" id="registerBtn">SIGN UP</button>
+    </div>
+  </div><!-- /forms-side -->
+
+  <!-- ── OVERLAY PANEL ──────────────────────────────── -->
+  <div class="overlay-side" id="overlaySide">
+    <!-- content swaps via JS -->
+    <h2 id="overlayTitle">Hello, Friend!</h2>
+    <p  id="overlayText">Register with your personal details to use all of site features</p>
+    <button class="btn-ghost" id="overlayBtn">SIGN UP</button>
+  </div>
+
+</div><!-- /auth-wrapper -->
+
+<script src="script.js"></script>
+</body>
+</html>
